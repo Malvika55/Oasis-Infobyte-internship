@@ -32,4 +32,4 @@ Serve the Vite build and Express API behind HTTPS, set a unique `JWT_SECRET`, re
 
 ### Vercel
 
-The root `api/[...path].js` function routes Vercel `/api/*` requests to the Express API. Deploy this repository from its root with the Vite framework preset, build command `npm run build`, and output directory `dist`. Set `MONGODB_URI` and a private `JWT_SECRET` in the Vercel project environment before using customer accounts; serverless memory storage does not persist reliably between requests. Redeploy after changing environment variables.
+The root `api/backend.js` function and `vercel.json` rewrite route all Vercel `/api/*` requests to the Express API, including nested routes such as `/api/auth/login`. Deploy this repository from its root with the Vite framework preset, build command `npm run build`, and output directory `dist`. Set `MONGODB_URI` and a private `JWT_SECRET` in the Vercel project environment before using customer accounts; serverless memory storage does not persist reliably between requests. Redeploy after changing environment variables.
