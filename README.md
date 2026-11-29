@@ -29,3 +29,7 @@ Restaurant team: `/admin/login`, `/admin/dashboard` (sidebar sections are within
 ## Notes for deployment
 
 Serve the Vite build and Express API behind HTTPS, set a unique `JWT_SECRET`, replace demo admin credentials, configure a MongoDB replica set and SMTP, restrict `CLIENT_ORIGIN`, and configure Razorpay test credentials before enabling online payment. The six starter pizzas are sample catalog entries in the frontend; products added in Menu Management are stored through the admin API and appear on the customer menu. Update the starter recipes and portion quantities to match the restaurant before using the seeded inventory as real stock. Paid order creation is blocked on the direct COD endpoint whenever Razorpay keys are configured.
+
+### Vercel
+
+The root `api/[...path].js` function routes Vercel `/api/*` requests to the Express API. Deploy this repository from its root with the Vite framework preset, build command `npm run build`, and output directory `dist`. Set `MONGODB_URI` and a private `JWT_SECRET` in the Vercel project environment before using customer accounts; serverless memory storage does not persist reliably between requests. Redeploy after changing environment variables.

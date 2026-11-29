@@ -6,6 +6,8 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 import cron from 'node-cron';
 import nodemailer from 'nodemailer';
 import Razorpay from 'razorpay';
@@ -70,6 +72,12 @@ app.post('/api/payments/create-order',catchRoute(async(req,res)=>{if(!process.en
   await sendMail(customer.email,'We’ve got your order!',`Payment verified. Order ${order._id||order.id} is in the queue.`);
   res.status(201).json({verified:true,order});
 }));app.get('/api/admin/summary',auth,adminOnly,catchRoute(async(req,res)=>{const orders=dbReady?await Order.find().lean():memory.orders;res.json({orders:orders.length,revenue:orders.reduce((n,o)=>n+(o.total||0),0),pending:orders.filter(o=>o.status!=='Delivered'&&o.status!=='Cancelled').length,customers:dbReady?await User.countDocuments({role:'customer'}):memory.users.length,lowStock:dbReady?await Inventory.countDocuments({$expr:{$lte:['$quantity','$threshold']}}):memory.inventory.filter(x=>x.quantity<=x.threshold).length})}));
-cron.schedule('0 */2 * * *',async()=>{try{const low=dbReady?await Inventory.find({$expr:{$lte:['$quantity','$threshold']},lowStockNotified:false}):memory.inventory.filter(x=>x.quantity<=x.threshold&&!x.lowStockNotified);for(const item of low){await sendMail(process.env.ADMIN_NOTIFICATION_EMAIL,'Ember & Crust low stock alert',`${item.name}: ${item.quantity} ${item.unit} left (threshold ${item.threshold}).`);if(dbReady){item.lowStockNotified=true;await item.save()}else item.lowStockNotified=true}}catch(e){console.error('Inventory check failed:',e.message)}});
+if(process.env.VERCEL!=='1')cron.schedule('0 */2 * * *',async()=>{try{const low=dbReady?await Inventory.find({$expr:{$lte:['$quantity','$threshold']},lowStockNotified:false}):memory.inventory.filter(x=>x.quantity<=x.threshold&&!x.lowStockNotified);for(const item of low){await sendMail(process.env.ADMIN_NOTIFICATION_EMAIL,'Ember & Crust low stock alert',`${item.name}: ${item.quantity} ${item.unit} left (threshold ${item.threshold}).`);if(dbReady){item.lowStockNotified=true;await item.save()}else item.lowStockNotified=true}}catch(e){console.error('Inventory check failed:',e.message)}});
+app.use('/api',(req,res)=>res.status(404).json({message:'API route not found.'}));
+if(process.env.VERCEL!=='1'){
+  app.use(express.static(path.resolve('dist')));
+  if(existsSync(path.resolve('dist/index.html'))){app.get('*',(req,res)=>res.sendFile(path.resolve('dist/index.html')))}
+}
 app.use((err,req,res,next)=>{console.error(err);if(err?.code===11000)return res.status(409).json({message:'That record already exists.'});res.status(err.statusCode||500).json({message:err.statusCode?err.message:'Something went wrong. Please try again.'})});
-const port=Number(process.env.PORT||5000);server.listen(port,()=>console.log(`Ember & Crust API listening on ${port}`));
+export default app;
+if(process.env.VERCEL!=='1'){const port=Number(process.env.PORT||5000);server.listen(port,()=>console.log(`Ember & Crust API listening on ${port}`))}
